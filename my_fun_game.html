@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>My Fun Game</title>
+<style>
+:root{
+  --bg:#f0f4f8;
+  --panel:#222;
+  --accent:#ffb703;
+  --muted:#aaa;
+}
+html,body{background:#0b0b0f;color:#e6eef6;display:flex;align-items:flex-start;justify-content:center;padding:30px;margin:0;font-family:Inter,system-ui,Segoe UI;}
+.app{width:100%;max-width:980px;background:linear-gradient(180deg,#071428 0%, rgba(255,255,255,0.02) 100%);border-radius:14px;padding:18px;box-shadow:0 10px 40px rgba(2,6,23,0.7)}
+header{display:flex;align-items:center;gap:16px}
+h1{margin:0;font-size:26px;color:#fff;}
+.meta{color:var(--muted);font-size:13px}
+nav{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+button.tab{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:var(--muted);cursor:pointer}
+button.tab.active{background:var(--accent);color:#081017;border:1px solid rgba(0,0,0,0.15);box-shadow:0 6px 18px rgba(255,209,102,0.12)}
+main{margin-top:18px;display:grid;grid-template-columns:1fr;gap:18px}
+.panel{background:#111;padding:16px;border-radius:10px;min-height:200px;box-shadow:0 3px 10px rgba(0,0,0,0.08);}
+.controls{display:flex;gap:8px;align-items:center;margin-top:12px}
+.big{font-weight:700;color:var(--accent)}
+canvas{border-radius:8px;}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div><h1>My Fun Game</h1><div class="meta">Mini-game phong cách Neal Fun</div></div>
+</header>
+<nav>
+  <button class="tab active" data-game="home">Trang chính</button>
+  <button class="tab" data-game="snake">Rắn</button>
+  <button class="tab" data-game="mine">Mine Sweeper</button>
+  <button class="tab" data-game="music">Music Tiles</button>
+  <button class="tab" data-game="sand">Physics Sand</button>
+</nav>
+<main>
+<section id="home" class="panel" data-game-panel>
+<h2 class="big">Chào mừng</h2>
+<p>Chọn game để chơi!</p>
+</section>
+<section id="snake" class="panel" data-game-panel style="display:none;">
+<h2 class="big">Snake</h2>
+<canvas id="snakeCanvas" width="400" height="400"></canvas>
+<div class="controls">
+<button id="snakeRestart" class="tab">Chơi lại</button>
+<div id="snakeScore" class="meta">Score: 0</div>
+</div>
+</section>
+<section id="mine" class="panel" data-game-panel style="display:none;">
+<h2 class="big">Mine Sweeper</h2>
+<div id="mineGrid" style="display:grid;grid-template-columns:repeat(8,40px);gap:2px;"></div>
+<button id="mineReset" class="tab" style="margin-top:8px;">Bắt đầu lại</button>
+</section>
+<section id="music" class="panel" data-game-panel style="display:none;">
+<h2 class="big">Music Tiles</h2>
+<canvas id="musicCanvas" width="400" height="400" style="background:#111;"></canvas>
+<button id="musicStart" class="tab" style="margin-top:8px;">Bắt đầu</button>
+</section>
+<section id="sand" class="panel" data-game-panel style="display:none;">
+<h2 class="big">Physics Sand</h2>
+<canvas id="sandCanvas" width="400" height="400" style="background:#111;"></canvas>
+<button id="sandClear" class="tab" style="margin-top:8px;">Xóa</button>
+</section>
+</main>
+<script>
+// Tabs
+const tabs=document.querySelectorAll('button.tab[data-game]');
+const panels=document.querySelectorAll('[data-game-panel]');
+tabs.forEach(t=>t.addEventListener('click',()=>{tabs.forEach(x=>x.classList.remove('active'));t.classList.add('active');const g=t.dataset.game;panels.forEach(p=>p.style.display=p.id===g?'':'none');if(g==='snake')startSnake();if(g==='mine')initMineSweeper();}));
+
+// Snake
+const canvas=document.getElementById('snakeCanvas');const ctx=canvas.getContext('2d');const size=20;
+let snake,food,dx,dy,score,gameOver;
+function resetGame(){snake=[{x:10,y:10}];dx=1;dy=0;score=0;gameOver=false;placeFood();updateScore();}
+function placeFood(){food={x:Math.floor(Math.random()*(canvas.width/size)),y:Math.floor(Math.random()*(canvas.height/size))};}
+document.addEventListener('keydown',e=>{const key=e.key.toLowerCase();if(key==='arrowup'||key==='w'){if(dy!==1){dx=0;dy=-1}}if(key==='arrowdown'||key==='s'){if(dy!==-1){dx=0;dy=1}}if(key==='arrowleft'||key==='a'){if(dx!==1){dx=-1;dy=0}}if(key==='arrowright'||key==='d'){if(dx!==-1){dx=1;dy=0}}});
+function update(){if(gameOver)return;const head={x:snake[0].x+dx,y:snake[0].y+dy};if(head.x<0||head.x>=canvas.width/size||head.y<0||head.y>=canvas.height/size)gameOver=true;for(let i=0;i<snake.length;i++)if(snake[i].x===head.x&&snake[i].y===head.y)gameOver=true;snake.unshift(head);if(head.x===food.x&&head.y===food.y){score++;updateScore();placeFood();}else{snake.pop();}if(gameOver)ctx.fillStyle='yellow';}
+function draw(){ctx.fillStyle='black';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#00ff66';snake.forEach(p=>ctx.fillRect(p.x*size,p.y*size,size-1,size-1));ctx.fillStyle='red';ctx.fillRect(food.x*size,food.y*size,size-1,size-1);if(gameOver){ctx.fillStyle='yellow';ctx.font='32px Arial';ctx.fillText('GAME OVER',90,200);}}
+function loop(){update();draw();if(!gameOver)setTimeout(loop,120);}
+function startSnake(){resetGame();loop();}
+function updateScore(){document.getElementById('snakeScore').textContent='Score: '+score;}
+document.getElementById('snakeRestart').addEventListener('click',startSnake);
+
+// Mine Sweeper
+const mineGrid=document.getElementById('mineGrid'); let mineData=[];
+function initMineSweeper(){mineData=[];mineGrid.innerHTML='';const rows=8,cols=8,mines=10;for(let r=0;r<rows;r++){mineData[r]=[];for(let c=0;c<cols;c++){mineData[r][c]={mine:false,revealed:false,btn:null};}}let placed=0;while(placed<mines){const r=Math.floor(Math.random()*rows),c=Math.floor(Math.random()*cols);if(!mineData[r][c].mine){mineData[r][c].mine=true;placed++;}}for(let r=0;r<rows;r++){for(let c=0;c<cols;c++){const b=document.createElement('button');b.style.width='40px';b.style.height='40px';b.style.background='#222';b.style.color='#fff';b.style.border='1px solid #555';b.addEventListener('click',()=>{revealCell(r,c);});mineData[r][c].btn=b;mineGrid.appendChild(b);}}}
+function revealCell(r,c){const cell=mineData[r][c];if(cell.revealed)return;cell.revealed=true;if(cell.mine){cell.btn.style.background='red';cell.btn.textContent='💣';alert('BÙM! GAME OVER');initMineSweeper();return;}cell.btn.style.background='#444';let count=0;for(let dr=-1;dr<=1;dr++){for(let dc=-1;dc<=1;dc++){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&mineData[nr][nc].mine)count++;}}if(count>0)cell.btn.textContent=count;}
+document.getElementById('mineReset').addEventListener('click',initMineSweeper);
+
+// Music Tiles
+const musicCanvas=document.getElementById('musicCanvas');const musicCtx=musicCanvas.getContext('2d');let tiles=[];let musicInterval=null;
+function resetMusic(){tiles=[];musicCtx.clearRect(0,0,musicCanvas.width,musicCanvas.height);}
+function musicStart(){resetMusic();musicInterval=setInterval(()=>{tiles.push({x:[50,150,250,350][Math.floor(Math.random()*4)],y:0});},500);requestAnimationFrame(drawMusic);}
+function drawMusic(){musicCtx.clearRect(0,0,musicCanvas.width,musicCanvas.height);tiles.forEach(t=>{t.y+=5;musicCtx.fillStyle='#ffb703';musicCtx.fillRect(t.x,t.y,80,30);});requestAnimationFrame(drawMusic);}
+document.getElementById('musicStart').addEventListener('click',musicStart);
+
+// Physics Sand
+const sandCanvas=document.getElementById('sandCanvas');const sandCtx=sandCanvas.getContext('2d');let sandParticles=[];let drawing=false;
+sandCanvas.addEventListener('mousedown',()=>{drawing=true;});
+sandCanvas.addEventListener('mouseup',()=>{drawing=false;});
+sandCanvas.addEventListener('mousemove',(e)=>{if(!drawing)return;const rect=sandCanvas.getBoundingClientRect();sandParticles.push({x:e.clientX-rect.left,y:e.clientY-rect.top,vy:0});});
+function updateSand(){sandCtx.fillStyle='black';sandCtx.fillRect(0,0,sandCanvas.width,sandCanvas.height);sandParticles.forEach(p=>{p.vy+=0.5;p.y+=p.vy;if(p.y>sandCanvas.height)p.y=sandCanvas.height;sandCtx.fillStyle='#f5c542';sandCtx.fillRect(p.x,p.y,2,2);});requestAnimationFrame(updateSand);}
+updateSand();
+document.getElementById('sandClear').addEventListener('click',()=>{sandParticles=[];sandCtx.clearRect(0,0,sandCanvas.width,sandCanvas.height);});
+
+// Init
+startSnake();initMineSweeper();
+</script>
+</div>
+</body>
+</html>
