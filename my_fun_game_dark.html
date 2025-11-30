@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>My Fun Game</title>
+<style>
+:root{
+  --bg:#0b0b0f;
+  --panel:#111;
+  --accent:#ffb703;
+  --muted:#aaa;
+}
+html,body{background:var(--bg);color:#e6eef6;display:flex;align-items:flex-start;justify-content:center;padding:30px;margin:0;font-family:Inter,system-ui,Segoe UI;}
+.app{width:100%;max-width:980px;background:linear-gradient(180deg,#071428 0%, rgba(255,255,255,0.02) 100%);border-radius:14px;padding:18px;box-shadow:0 10px 40px rgba(2,6,23,0.7)}
+header{display:flex;align-items:center;gap:16px}
+h1{margin:0;font-size:26px;color:#fff;}
+.meta{color:var(--muted);font-size:13px}
+nav{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+button.tab{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:var(--muted);cursor:pointer}
+button.tab.active{background:var(--accent);color:#081017;border:1px solid rgba(0,0,0,0.15);box-shadow:0 6px 18px rgba(255,209,102,0.12)}
+main{margin-top:18px;display:grid;grid-template-columns:1fr;gap:18px}
+.panel{background:var(--panel);padding:16px;border-radius:10px;min-height:200px;box-shadow:0 3px 10px rgba(0,0,0,0.08);}
+.controls{display:flex;gap:8px;align-items:center;margin-top:12px}
+.big{font-weight:700;color:var(--accent)}
+.choice{padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);cursor:pointer;background:rgba(255,255,255,0.02);margin:2px}
+canvas{border-radius:8px;}
+input[type=number]{padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div><h1>My Fun Game</h1><div class="meta">Mini-game phong cách Neal Fun</div></div>
+</header>
+<nav>
+  <button class="tab active" data-game="home">Trang chính</button>
+  <button class="tab" data-game="color">Đoán màu</button>
+  <button class="tab" data-game="number">Đoán số</button>
+  <button class="tab" data-game="snake">Rắn</button>
+  <button class="tab" data-game="reaction">Phản xạ</button>
+  <button class="tab" data-game="click">Tốc độ click</button>
+</nav>
+<main>
+<section id="home" class="panel" data-game-panel>
+<h2 class="big">Chào mừng</h2>
+<p>Chọn game để chơi!</p>
+</section>
+
+<section id="color" class="panel" data-game-panel style="display:none;">
+<h2 class="big">Đoán màu</h2>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<div id="swatch" style="width:120px;height:120px;border-radius:10px;border:3px solid rgba(255,255,255,0.06);"></div>
+<div style="flex:1">
+<div class="meta">Mức độ: <span id="colorLevel">Dễ</span></div>
+<div id="colorChoices"></div>
+<div class="controls">
+<select id="colorDifficulty" class="tab">
+<option value="easy">Dễ</option>
+<option value="medium">Trung bình</option>
+<option value="hard">Khó</option>
+</select>
+<button id="colorNew" class="tab">Màu khác</button>
+<div style="flex:1"></div>
+<div id="colorResult" class="meta"></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="number" class="panel" data-game-panel style="display:none;">
+<h2 class="big">Đoán số</h2>
+<div style="display:flex;gap:8px;align-items:center">
+<input id="guessInput" type="number" min="1" max="100" placeholder="Nhập số" />
+<button id="guessBtn" class="tab">Đoán</button>
+<button id="numNew" class="tab">Bắt đầu lại</button>
+<div style="flex:1"></div>
+<div id="numResult" class="meta"></div>
+</div>
+<div class="meta">Số lần đoán: <span id="numTries">0</span></div>
+</section>
+
+<section id="snake" class="panel" data-game-panel style="display:none;">
+<h2 class="big">Rắn (Snake)</h2>
+<canvas id="snakeCanvas" width="400" height="400"></canvas>
+<div class="controls">
+<button id="snakeRestart" class="tab">Chơi lại</button>
+<div id="snakeScore" class="meta">Score: 0</div>
+</div>
+</section>
+
+<section id="reaction" class="panel" data-game-panel style="display:none;">
+<h2 class="big">Phản xạ</h2>
+<div id="reactionBox" style="margin-top:20px;width:100%;height:200px;background:#550000;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer">Nhấn để bắt đầu</div>
+<div id="reactionResult" class="meta" style="margin-top:10px"></div>
+</section>
+
+<section id="click" class="panel" data-game-panel style="display:none;">
+<h2 class="big">Tốc độ click</h2>
+<button id="clickStart" class="tab">Bắt đầu</button>
+<div style="font-size:28px;margin-top:12px" id="clickCount">0</div>
+<div class="meta" id="clickStatus">Chưa bắt đầu</div>
+</section>
+</main>
+
+<script>
+// Tab navigation
+const tabs=document.querySelectorAll('button.tab[data-game]');
+const panels=document.querySelectorAll('[data-game-panel]');
+tabs.forEach(t=>t.addEventListener('click',()=>{
+tabs.forEach(x=>x.classList.remove('active'));
+t.classList.add('active');
+const g=t.dataset.game;
+panels.forEach(p=>p.style.display=p.id===g?'':'none');
+if(g==='snake') startSnake();
+}));
+
+// Color Guess
+const swatch=document.getElementById('swatch');
+const colorChoices=document.getElementById('colorChoices');
+const colorResult=document.getElementById('colorResult');
+const colorLevel=document.getElementById('colorLevel');
+let currentColor=null;
+const easyColors=[{name:'Red',hex:'#ff3b30'},{name:'Green',hex:'#32d74b'},{name:'Blue',hex:'#0a84ff'},{name:'Yellow',hex:'#ffd60a'},{name:'Purple',hex:'#af52de'},{name:'Orange',hex:'#ff9500'}];
+const mediumColors=[{name:'Cyan',hex:'#64d2ff'},{name:'Magenta',hex:'#ff6ab6'},{name:'Olive',hex:'#a3b18a'},{name:'Teal',hex:'#1fb6b4'}];
+const hardColors=[{name:'Salmon',hex:'#ff9a9e'},{name:'Mauve',hex:'#e0b0ff'},{name:'Chartreuse',hex:'#dfff00'},{name:'Periwinkle',hex:'#ccccff'}];
+function pickColor(level='easy'){
+  let pool=[...easyColors];
+  if(level==='medium') pool=pool.concat(mediumColors);
+  if(level==='hard') pool=pool.concat(mediumColors,hardColors);
+  const correct=pool[Math.floor(Math.random()*pool.length)];
+  const choices=new Set([correct.name]);
+  while(choices.size<4){choices.add(pool[Math.floor(Math.random()*pool.length)].name);}
+  currentColor=correct;
+  swatch.style.background=correct.hex;
+  colorChoices.innerHTML='';
+  Array.from(choices).sort(()=>Math.random()-0.5).forEach(name=>{
+    const btn=document.createElement('button');
+    btn.className='choice';
+    btn.textContent=name;
+    btn.addEventListener('click',()=>{colorResult.textContent=(name===currentColor.name)?'Chính xác 🎉':'Sai — Màu đúng: '+currentColor.name;});
+    colorChoices.appendChild(btn);
+  });
+}
+document.getElementById('colorNew').addEventListener('click',()=>{
+  const lvl=document.getElementById('colorDifficulty').value;
+  colorLevel.textContent=lvl==='easy'?'Dễ':(lvl==='medium'?'Trung bình':'Khó');
+  pickColor(lvl);
+  colorResult.textContent='';
+});
+pickColor('easy');
+
+// Number Guess
+let secret=Math.floor(Math.random()*100)+1;let tries=0;
+document.getElementById('numNew').addEventListener('click',()=>{
+  secret=Math.floor(Math.random()*100)+1;
+  tries=0;
+  document.getElementById('numTries').textContent='0';
+  document.getElementById('numResult').textContent='';
+});
+document.getElementById('guessBtn').addEventListener('click',()=>{
+  const val=Number(document.getElementById('guessInput').value);
+  if(!val){document.getElementById('numResult').textContent='Nhập số hợp lệ';return;}
+  tries++;
+  document.getElementById('numTries').textContent=tries;
+  if(val===secret) document.getElementById('numResult').textContent='Chính xác! 🎉 Số là '+secret;
+  else if(val<secret) document.getElementById('numResult').textContent='Cao hơn ↑';
+  else document.getElementById('numResult').textContent='Thấp hơn ↓';
+});
+
+// Snake Game
+const canvas=document.getElementById('snakeCanvas');const ctx=canvas.getContext('2d');const size=20;let snake,food,dx,dy,score,gameOver;
+function resetGame(){snake=[{x:10,y:10}];dx=1;dy=0;score=0;gameOver=false;placeFood();updateScore();}
+function placeFood(){food={x:Math.floor(Math.random()*(canvas.width/size)),y:Math.floor(Math.random()*(canvas.height/size))};}
+document.addEventListener('keydown',e=>{const key=e.key.toLowerCase();if(document.querySelector('button.tab.active').dataset.game!=='snake')return;if((key==='arrowup'||key==='w')&&dy!==1){dx=0;dy=-1;}if((key==='arrowdown'||key==='s')&&dy!==-1){dx=0;dy=1;}if((key==='arrowleft'||key==='a')&&dx!==1){dx=-1;dy=0;}if((key==='arrowright'||key==='d')&&dx!==-1){dx=1;dy=0;}});
+function update(){if(gameOver)return;const head={x:snake[0].x+dx,y:snake[0].y+dy};if(head.x<0||head.x>=canvas.width/size||head.y<0||head.y>=canvas.height/size)gameOver=true;for(let i=0;i<snake.length;i++)if(snake[i].x===head.x&&snake[i].y===head.y)gameOver=true;snake.unshift(head);if(head.x===food.x&&head.y===food.y){score++;updateScore();placeFood();}else{snake.pop();}}
+function draw(){ctx.fillStyle='black';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#00ff66';snake.forEach(p=>ctx.fillRect(p.x*size,p.y*size,size-1,size-1));ctx.fillStyle='red';ctx.fillRect(food.x*size,food.y*size,size-1,size-1);if(gameOver){ctx.fillStyle='yellow';ctx.font='32px Arial';ctx.fillText('GAME OVER',90,200);}}
+function loop(){update();draw();if(!gameOver)setTimeout(loop,120);}
+function startSnake(){resetGame();loop();}
+function updateScore(){document.getElementById('snakeScore').textContent='Score: '+score;}
+document.getElementById('snakeRestart').addEventListener('click',startSnake);
+startSnake();
+
+// Reaction Game
+let reactionTimeout=null;const reactionBox=document.getElementById('reactionBox');const reactionResult=document.getElementById('reactionResult');let reactionStart=0;
+reactionBox.addEventListener('click',()=>{if(reactionBox.dataset.state==='waiting') return;reactionBox.dataset.state='waiting';reactionBox.style.background='#550000';reactionBox.textContent='Đợi chuyển màu...';reactionResult.textContent='';const delay=Math.random()*2000+1000;reactionTimeout=setTimeout(()=>{reactionStart=Date.now();reactionBox.dataset.state='go';reactionBox.style.background='#00aa55';reactionBox.textContent='NHẤN NGAY!';},delay);});
+reactionBox.addEventListener('mousedown',()=>{if(reactionBox.dataset.state==='go'){const time=Date.now()-reactionStart;reactionResult.textContent='Phản xạ: '+time+' ms';reactionBox.dataset.state='';reactionBox.style.background='#550000';reactionBox.textContent='Nhấn để bắt đầu';clearTimeout(reactionTimeout);}});
+
+// Click Speed
+let clickCount=0;let clickTimer=null;
+const clickStartBtn=document.getElementById('clickStart');
+const clickStatus=document.getElementById('clickStatus');
+const clickCounter=document.getElementById('clickCount');
+clickStartBtn.addEventListener('click',()=>{clickCount=0;clickCounter.textContent='0';clickStatus.textContent='Đang chơi...';document.body.addEventListener('click',addClick);clickTimer=setTimeout(()=>{document.body.removeEventListener('click',addClick);clickStatus.textContent='Hết giờ! Bạn được '+clickCount+' click';},5000);});
+function addClick(){clickCount++;clickCounter.textContent=clickCount;}
+</script>
+</div>
+</body>
+</html>
